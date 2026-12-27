@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#3a1220">
+<title>Подарок</title>
+<style id="zs">
+html,body{height:100%;margin:0;background:#3a1220}
+#z{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:24px;box-sizing:border-box;color:#fbeedb;font:500 18px/1.4 system-ui,sans-serif}
+#z>div{display:flex;flex-direction:column;gap:20px;width:100%;max-width:400px}
+#z label{font-size:32px;font-weight:800;line-height:1.1}
+#z input{font:600 20px/1 system-ui,sans-serif;height:56px;padding:0 16px;border:0;border-radius:8px;background:#fbeedb;color:#3a1220;box-sizing:border-box;width:100%;-webkit-appearance:none}
+#z button{font:700 17px/1 system-ui,sans-serif;height:52px;padding:0 24px;border:0;border-radius:8px;background:#d6342c;color:#fff;align-self:flex-start;cursor:pointer}
+#z p{margin:0;min-height:26px}
+</style>
+</head>
+<body>
+<form id="z"><div><label for="zp">Пароль</label><input id="zp" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button>Открыть</button><p role="status"></p></div></form>
+<script>
+// Замок и загрузчик карты для ссылки. Файлы лежат зашифрованными, расшифровка только в браузере после пароля
+(()=>{
+'use strict';
+const H={"salt":"mGahG5Cf8Mho0ZoVhiXPbw==","it":600000,"core":"10b7f1c710b5b24fbd1fd05a","size":3951160,"key":"beRUPh59TVoB9K7/AsZ91pkuL/j4x0WZMW9PA/qZdiNaULO60WbV6Eom8R2HfTOouFpV5YEJ0eMBdTUP"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const norm=s=>s.normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
+const KEEP='karta-k';let key=null;
+const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+const dec=(k,b)=>crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12)},k,b.subarray(12));
+async function unwrap(p){const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(p)),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:un(H.salt),iterations:H.it},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new Uint8Array(await dec(k,un(H.key)))}
+async function get(id,size,on){let e;for(let a=0;a<4;a++){try{const r=await fetch('d/'+id+'.bin');if(!r.ok)throw Error(r.status);
+  if(!on||!r.body)return new Uint8Array(await r.arrayBuffer());
+  const b=new Uint8Array(size),rd=r.body.getReader();let n=0;for(;;){const {done,value}=await rd.read();if(done)break;b.set(value,n);n+=value.length;on(n/size)}if(n!==size)throw Error('обрыв');return b}
+ catch(x){e=x;await new Promise(r=>setTimeout(r,600*(a+1)))}}throw e}
+
+// ---- медиа: имя файла лежит в data-zm (сам файл) и data-zp (заставка ролика), грузим, когда до него долистали
+let F={};const C=new Map(),jobs=new Map(),line=[];let run=0;
+const TYPE={jpg:'image/jpeg',webp:'image/webp',mp4:'video/mp4'};
+function want(n){if(C.has(n))return Promise.resolve(C.get(n));if(jobs.has(n))return jobs.get(n).p;
+ if(!F[n]){console.error('нет в списке',n);return Promise.reject(Error(n))}
+ const j={n};j.p=new Promise((a,b)=>{j.ok=a;j.no=b});j.p.catch(()=>{});jobs.set(n,j);line.push(j);step();return j.p}
+function step(){while(run<6&&line.length){run++;work(line.pop())}}
+async function work(j){const [id,size]=F[j.n];
+ try{const x=await dec(key,await get(id,size)),u=URL.createObjectURL(new Blob([x],{type:TYPE[j.n.split('.').pop()]}));C.set(j.n,u);j.ok(u)}
+ catch(e){console.error('не загрузилось',j.n,String(e));j.no(e)}
+ run--;jobs.delete(j.n);step()}
+const EMPTY='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function fill(e){const p=e.dataset.zp,m=e.dataset.zm,v=e.tagName==='VIDEO';
+ if(p&&e._p!==p){e._p=p;want(p).then(u=>{if(e.dataset.zp===p)e.poster=u},()=>{e._p=null})}
+ if(!m||e._m===m||v&&e.closest('.pic:not(.on)'))return;e._m=m;
+ if(!v&&!C.has(m)&&e.closest('#zoom'))e.src=EMPTY;
+ want(m).then(u=>{if(e.dataset.zm!==m)return;
+  // ролик включили раньше, чем он приехал: продолжаем играть, если его ещё видно
+  const go=v&&!e.paused&&!e.closest('[hidden]');e.src=u;if(go)e.play().catch(()=>{})},()=>{if(e.dataset.zm===m)e._m=null})}
+// в карточке и картинки мемов грузим сразу (в колонках Safari пропускает кадры), в длинных разделах за экран до кадра
+const IO=new Map(),io={observe(e){if(e.closest('#body')||e.closest('#memes')&&e.tagName==='IMG')return fill(e);const r=e.closest('.over');if(!IO.has(r))IO.set(r,new IntersectionObserver(l=>l.forEach(x=>{if(x.isIntersecting)fill(x.target)}),{root:r,rootMargin:'600px 0px'}));IO.get(r).observe(e)},unobserve(e){for(const o of IO.values())o.unobserve(e)}};
+const SEL='[data-zm],[data-zp]';
+function seen(l){for(const r of l){if(r.type==='attributes'){const e=r.target;if(r.attributeName==='class'){if(e.matches('.pic.on'))e.querySelectorAll(SEL).forEach(fill)}else{io.unobserve(e);io.observe(e)}continue}
+  for(const n of r.addedNodes)if(n.nodeType===1)for(const e of [...(n.matches(SEL)?[n]:[]),...n.querySelectorAll(SEL)])io.observe(e);
+  for(const n of r.removedNodes)if(n.nodeType===1)n.querySelectorAll(SEL).forEach(e=>io.unobserve(e))}}
+addEventListener('playing',e=>{const b=e.target.closest&&e.target.closest('.play');if(b)b.classList.add('go')},true);
+window.Z={want};
+
+async function start(raw){key=await imp(raw);msg.textContent='Открываю…';
+ const c=JSON.parse(new TextDecoder().decode(await dec(key,await get(H.core,H.size,p=>{msg.textContent='Открываю… '+Math.round(p*100)+'%'}))));F=c.f;
+ q('#zs').remove();const s=document.createElement('style');s.textContent=c.css;document.head.append(s);document.title=c.title;document.body.className=c.cls;document.body.innerHTML=c.html;
+ new MutationObserver(seen).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-zm','data-zp','class']});
+ const e=document.createElement('script');e.textContent=c.app;document.body.append(e)}
+q('#z').onsubmit=async e=>{e.preventDefault();const p=q('#zp').value,b=q('#z button');if(!norm(p))return;b.disabled=true;msg.textContent='Проверяю…';let raw;
+ try{raw=await unwrap(p)}catch{msg.textContent='Не подошло, попробуй ещё раз';b.disabled=false;return}
+ try{localStorage.setItem(KEEP,btoa(String.fromCharCode(...raw)))}catch{}
+ try{await start(raw)}catch(x){console.error(x);msg.textContent='Не загрузилось, проверь интернет и нажми ещё раз';b.disabled=false}};
+let k=null;try{k=localStorage.getItem(KEEP)}catch{}
+if(k)start(un(k)).catch(()=>{try{localStorage.removeItem(KEEP)}catch{}if(msg.isConnected)msg.textContent=''});
+})();
+
+</script>
+</body>
+</html>
