@@ -23,7 +23,7 @@ html,body{height:100%;margin:0;background:#3a1220}
 // Замок и загрузчик карты для ссылки. Файлы лежат зашифрованными, расшифровка только в браузере после пароля
 (()=>{
 'use strict';
-const H={"salt":"mGahG5Cf8Mho0ZoVhiXPbw==","it":600000,"core":"10b7f1c710b5b24fbd1fd05a","size":3951160,"key":"beRUPh59TVoB9K7/AsZ91pkuL/j4x0WZMW9PA/qZdiNaULO60WbV6Eom8R2HfTOouFpV5YEJ0eMBdTUP"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const H={"salt":"mGahG5Cf8Mho0ZoVhiXPbw==","it":600000,"core":"3a3e2690027cc49af937a9d2","size":2809691,"key":"beRUPh59TVoB9K7/AsZ91pkuL/j4x0WZMW9PA/qZdiNaULO60WbV6Eom8R2HfTOouFpV5YEJ0eMBdTUP"},q=s=>document.querySelector(s),msg=q('#z p'),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const norm=s=>s.normalize('NFC').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]/gu,'');
 const KEEP='karta-k';let key=null;
 const imp=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
@@ -62,10 +62,10 @@ function seen(l){for(const r of l){if(r.type==='attributes'){const e=r.target;if
   for(const n of r.addedNodes)if(n.nodeType===1)for(const e of [...(n.matches(SEL)?[n]:[]),...n.querySelectorAll(SEL)])io.observe(e);
   for(const n of r.removedNodes)if(n.nodeType===1)n.querySelectorAll(SEL).forEach(e=>io.unobserve(e))}}
 addEventListener('playing',e=>{const b=e.target.closest&&e.target.closest('.play');if(b)b.classList.add('go')},true);
-window.Z={want};
+window.Z={want,tel:matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>1};
 
 async function start(raw){key=await imp(raw);msg.textContent='Открываю…';
- const c=JSON.parse(new TextDecoder().decode(await dec(key,await get(H.core,H.size,p=>{msg.textContent='Открываю… '+Math.round(p*100)+'%'}))));F=c.f;
+ const c=JSON.parse(new TextDecoder().decode(await dec(key,await get(H.core,H.size,p=>{msg.textContent='Открываю… '+Math.round(p*100)+'%'}))));F=c.f;if(!Z.tel)Z.map=await want('map.webp');
  q('#zs').remove();const s=document.createElement('style');s.textContent=c.css;document.head.append(s);document.title=c.title;document.body.className=c.cls;document.body.innerHTML=c.html;
  new MutationObserver(seen).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-zm','data-zp','class']});
  const e=document.createElement('script');e.textContent=c.app;document.body.append(e)}
